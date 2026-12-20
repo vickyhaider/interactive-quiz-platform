@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Master - Question {{ current_question }}{% endblock %}
+
+{% block content %}
+<div class="quiz-header mb-3">
+    <h2 class="mb-1"><i class="fas fa-question-circle"></i> Quiz Time!</h2>
+    <p class="mb-0">Question {{ current_question }} of {{ total_questions }}</p>
+</div>
+
+<!-- Timer and Progress -->
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="timer-display">
+            <i class="fas fa-clock"></i>
+            <span id="timer">Time: <span id="time-left">{{ total_time }}</span></span>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="progress-info">
+            <span class="text-muted">Progress: {{ current_question }} / {{ total_questions }}</span>
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar" role="progressbar" 
+                     style="width: {{ (current_question / total_questions) * 100 }}%;" 
+                     aria-valuenow="{{ current_question }}" 
+                     aria-valuemin="0" 
+                     aria-valuemax="{{ total_questions }}">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Current Question -->
+{% set question = questions[current_question - 1] %}
+<div class="question-card">
+    <div class="d-flex justify-content-between align-items-start mb-2">
+        <h5 class="mb-0">
+            <span class="badge bg-primary me-2">Q{{ current_question }}</span>
+            {{ question.question }}
+        </h5>
+        <div class="text-end">
+            <span class="badge bg-secondary">{{ question.category }}</span>
+            <span class="badge bg-{{ 'success' if question.difficulty == 'easy' else 'warning' if question.difficulty == 'medium' else 'danger' }}">
+                {{ question.difficulty|title }}
+            </span>
+        </div>
+    </div>
+    
+    <form method="POST" action="{{ url_for('next_question') }}" id="questionForm">
+                 <div class="options-container mb-1">
+             {% for option in question.options %}
+             <div class="option-item">
+                 <input type="radio" 
+                        class="form-check-input" 
+                        id="q{{ current_question }}_{{ loop.index }}" 
+                        name="answer" 
+                        value="{{ option }}"
+                                                {% if session.user_answers and session.user_answers|length > current_question - 1 and session.user_answers[current_question - 1] == option %}checked{% endif %}>
+                 <label class="form-check-label w-100" for="q{{ current_question }}_{{ loop.index }}">
+                     {{ option }}
+                 </label>
+             </div>
+             {% endfor %}
+         </div>
+        
+        <!-- Navigation Buttons -->
+        <div class="text-center">
+            {% if current_question < total_questions %}
+            <button type="submit" class="btn btn-custom btn-lg">
+                Next <i class="fas fa-arrow-right"></i>
+            </button>
+            {% else %}
+            <button type="submit" class="btn btn-success btn-lg">
+                <i class="fas fa-check"></i> Finish Quiz
+            </button>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Timer functionality
+    let timeLeft = {{ total_time }};
+    const timerDisplay = document.getElementById('time-left');
+    
+    function updateTimer() {
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = Math.floor(timeLeft % 60);
+        timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        
+        // Add visual warnings for low time
+        const timerContainer = document.querySelector('.timer-display');
+        if (timeLeft <= 30 && timeLeft > 10) {
+            timerContainer.classList.add('warning');
+        } else if (timeLeft <= 10) {
+            timerContainer.classList.remove('warning');
+            timerContainer.classList.add('danger');
+        }
+        
+        if (timeLeft <= 0) {
+            // Time's up! Auto-submit the quiz
+            alert('Time is up! Your quiz will be submitted automatically.');
+            document.getElementById('questionForm').submit();
+            return;
+        }
+        
+        timeLeft--;
+        setTimeout(updateTimer, 1000);
+    }
+    
+    // Start the timer
+    updateTimer();
+    
+         // Prevent page leaving/refreshing (but allow form submissions)
+     let isSubmitting = false;
+     
+     window.addEventListener('beforeunload', function(e) {
+         if (!isSubmitting) {
+             e.preventDefault();
+             e.returnValue = 'Are you sure you want to leave? Your quiz will end automatically.';
+             return 'Are you sure you want to leave? Your quiz will end automatically.';
+         }
+     });
+    
+    // Prevent back button
+    window.addEventListener('popstate', function(e) {
+        e.preventDefault();
+        alert('Please use the navigation buttons within the quiz. Going back will end your quiz.');
+        history.pushState(null, null, window.location.href);
+    });
+    
+    // Add click functionality to option items
+    const optionItems = document.querySelectorAll('.option-item');
+    optionItems.forEach(item => {
+        item.addEventListener('click', function() {
+            const radio = this.querySelector('input[type="radio"]');
+            if (radio) {
+                radio.checked = true;
+                
+                // Remove active class from all options in this question
+                const questionCard = this.closest('.question-card');
+                questionCard.querySelectorAll('.option-item').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                
+                // Add active class to selected option
+                this.classList.add('active');
+            }
+        });
+    });
+    
+    // Add visual feedback for selected options
+    const radios = document.querySelectorAll('input[type="radio"]');
+    radios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            const optionItem = this.closest('.option-item');
+            const questionCard = optionItem.closest('.question-card');
+            
+            // Remove active class from all options in this question
+            questionCard.querySelectorAll('.option-item').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            
+            // Add active class to selected option
+            optionItem.classList.add('active');
+        });
+    });
+    
+         // Form validation for navigation
+     const form = document.getElementById('questionForm');
+     form.addEventListener('submit', function(e) {
+         const selectedOption = document.querySelector('input[name="answer"]:checked');
+         if (!selectedOption) {
+             e.preventDefault();
+             alert('Please select an answer before proceeding.');
+             return false;
+         }
+         // Allow form submission by setting flag
+         isSubmitting = true;
+     });
+});
+</script>
+
+<style>
+.option-item {
+    padding: 10px 12px !important;
+    margin-bottom: 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    border: 1px solid #dee2e6 !important;
+    border-radius: 8px !important;
+    transition: all 0.2s ease !important;
+}
+
+.option-item:hover {
+    background-color: #f8f9fa !important;
+    border-color: #adb5bd !important;
+}
+
+.option-item input[type="radio"] {
+    margin-right: 10px !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+}
+
+.option-item label {
+    margin-bottom: 0 !important;
+    cursor: pointer !important;
+    flex: 1 !important;
+}
+
+.option-item.active {
+    background: #e3f2fd !important;
+    border-color: var(--primary-color) !important;
+    transform: translateX(5px);
+}
+
+.question-card {
+    transition: all 0.3s ease;
+}
+
+.question-card.error {
+    border-left-color: var(--danger-color);
+    animation: shake 0.5s ease-in-out;
+}
+
+.timer-display {
+    background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 10px;
+    text-align: center;
+    font-weight: bold;
+    font-size: 1rem;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.timer-display i {
+    margin-right: 8px;
+    font-size: 1rem;
+}
+
+.progress-info {
+    padding: 10px 15px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 2px solid #e9ecef;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-5px); }
+    75% { transform: translateX(5px); }
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+.timer-display.warning {
+    background: linear-gradient(45deg, #feca57, #ff9ff3);
+    animation: pulse 1s infinite;
+}
+
+.timer-display.danger {
+    background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+    animation: pulse 0.5s infinite;
+}
+</style>
+{% endblock %}

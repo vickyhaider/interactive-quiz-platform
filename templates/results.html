@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Master - Results{% endblock %}
+
+{% block content %}
+<div class="quiz-header">
+    <h1><i class="fas fa-trophy"></i> Quiz Results</h1>
+    <p>Here's how you performed!</p>
+</div>
+
+<!-- Score Display -->
+<div class="score-display">
+    <div class="score-circle">
+        {{ results.score.percentage }}%
+    </div>
+    <h2 class="mb-3">
+        {% if results.score.percentage >= 80 %}
+            <i class="fas fa-star"></i> Excellent!
+        {% elif results.score.percentage >= 60 %}
+            <i class="fas fa-thumbs-up"></i> Good Job!
+        {% elif results.score.percentage >= 40 %}
+            <i class="fas fa-hand-peace"></i> Not Bad!
+        {% else %}
+            <i class="fas fa-book"></i> Keep Learning!
+        {% endif %}
+    </h2>
+    <p class="mb-2">
+        You got <strong>{{ results.score.correct }}</strong> out of <strong>{{ results.score.total }}</strong> questions correct.
+    </p>
+    <div class="progress mb-3" style="height: 8px;">
+        <div class="progress-bar" role="progressbar" 
+             style="width: {{ results.score.percentage }}%;" 
+             aria-valuenow="{{ results.score.percentage }}" 
+             aria-valuemin="0" 
+             aria-valuemax="100">
+        </div>
+    </div>
+    <p class="mb-0">
+        {% if results.score.correct == results.score.total %}
+            Perfect score! 🎉
+        {% elif results.score.correct == 0 %}
+            Don't worry, every expert was once a beginner! 📚
+        {% else %}
+            {{ results.score.total - results.score.correct }} questions to review below.
+        {% endif %}
+    </p>
+</div>
+
+<!-- Action Buttons -->
+<div class="text-center mb-4">
+    <a href="{{ url_for('new_quiz') }}" class="btn btn-custom btn-lg me-3">
+        <i class="fas fa-redo"></i> Take Another Quiz
+    </a>
+    <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-lg">
+        <i class="fas fa-home"></i> Back to Home
+    </a>
+</div>
+
+<!-- Detailed Results -->
+<div class="card shadow-lg">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">
+            <i class="fas fa-list-check"></i> Question Review
+        </h4>
+    </div>
+    <div class="card-body">
+        {% for i in range(results.questions|length) %}
+        {% set question = results.questions[i] %}
+        {% set user_answer = results.user_answers[i] %}
+        {% set correct_answer = results.correct_answers[i] %}
+        {% set is_correct = user_answer == correct_answer %}
+        
+        <div class="question-review mb-4 p-3 border rounded" 
+             style="border-left: 5px solid {{ '#27ae60' if is_correct else '#e74c3c' }} !important;">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="mb-0">
+                    <span class="badge bg-primary me-2">Q{{ question.id }}</span>
+                    {{ question.question }}
+                </h5>
+                <div>
+                    {% if is_correct %}
+                        <span class="badge bg-success">
+                            <i class="fas fa-check"></i> Correct
+                        </span>
+                    {% else %}
+                        <span class="badge bg-danger">
+                            <i class="fas fa-times"></i> Incorrect
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <strong class="text-muted">Your Answer:</strong>
+                        {% if user_answer %}
+                            <span class="ms-2 {{ 'text-success' if is_correct else 'text-danger' }}">
+                                {{ user_answer }}
+                            </span>
+                        {% else %}
+                            <span class="ms-2 text-warning">
+                                <i class="fas fa-exclamation-triangle"></i> No answer provided
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="mb-2">
+                        <strong class="text-muted">Correct Answer:</strong>
+                        <span class="ms-2 text-success">{{ correct_answer }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-2">
+                <small class="text-muted">
+                    <i class="fas fa-tag"></i> {{ question.category }} | 
+                    <i class="fas fa-chart-line"></i> {{ question.difficulty|title }}
+                </small>
+            </div>
+            
+            {% if not is_correct %}
+            <div class="mt-2 p-2 bg-light rounded">
+                <small class="text-muted">
+                    <i class="fas fa-lightbulb"></i> 
+                    <strong>Tip:</strong> Review this topic to improve your knowledge!
+                </small>
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Quiz Statistics -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-3x text-success mb-2"></i>
+                <h5>Correct Answers</h5>
+                <h3 class="text-success">{{ results.score.correct }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-times-circle fa-3x text-danger mb-2"></i>
+                <h5>Incorrect Answers</h5>
+                <h3 class="text-danger">{{ results.score.total - results.score.correct }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-percentage fa-3x text-primary mb-2"></i>
+                <h5>Success Rate</h5>
+                <h3 class="text-primary">{{ results.score.percentage }}%</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Add animation to score circle
+    const scoreCircle = document.querySelector('.score-circle');
+    const percentage = {{ results.score.percentage }};
+    
+    // Animate the percentage display
+    let currentPercentage = 0;
+    const interval = setInterval(() => {
+        currentPercentage += 1;
+        scoreCircle.textContent = currentPercentage + '%';
+        
+        if (currentPercentage >= percentage) {
+            clearInterval(interval);
+            scoreCircle.textContent = percentage + '%';
+        }
+    }, 20);
+    
+    // Add confetti effect for high scores
+    if (percentage >= 80) {
+        setTimeout(() => {
+            // Simple confetti effect
+            for (let i = 0; i < 50; i++) {
+                const confetti = document.createElement('div');
+                confetti.style.position = 'fixed';
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.top = '-10px';
+                confetti.style.width = '10px';
+                confetti.style.height = '10px';
+                confetti.style.backgroundColor = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'][Math.floor(Math.random() * 5)];
+                confetti.style.borderRadius = '50%';
+                confetti.style.pointerEvents = 'none';
+                confetti.style.zIndex = '9999';
+                confetti.style.animation = 'fall 3s linear forwards';
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => {
+                    confetti.remove();
+                }, 3000);
+            }
+        }, 1000);
+    }
+});
+</script>
+
+<style>
+@keyframes fall {
+    to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+.question-review {
+    transition: all 0.3s ease;
+}
+
+.question-review:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.score-circle {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Quiz Master - Instructions{% endblock %}
+
+{% block content %}
+<div class="quiz-header">
+    <h1><i class="fas fa-info-circle"></i> Quiz Instructions</h1>
+    <p>Please read the instructions carefully before starting your quiz</p>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <!-- Quiz Information -->
+        <div class="card shadow-lg mb-3">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-cog"></i> Quiz Configuration
+                </h4>
+            </div>
+                         <div class="card-body py-2">
+                 <div class="row">
+                     <div class="col-md-4">
+                         <div class="text-center">
+                             <i class="fas fa-list-ol fa-lg text-primary mb-1"></i>
+                             <h6 class="mb-0">Questions</h6>
+                             <p class="h5 text-primary mb-0">{{ total_questions }}</p>
+                         </div>
+                     </div>
+                     <div class="col-md-4">
+                         <div class="text-center">
+                             <i class="fas fa-clock fa-lg text-warning mb-1"></i>
+                             <h6 class="mb-0">Time Limit</h6>
+                             <p class="h5 text-warning mb-0">{{ (total_time / 60) | round(1) }} min</p>
+                         </div>
+                     </div>
+                     <div class="col-md-4">
+                         <div class="text-center">
+                             <i class="fas fa-chart-line fa-lg text-success mb-1"></i>
+                             <h6 class="mb-0">Difficulty</h6>
+                             <p class="h5 text-success mb-0">{{ difficulty|title }}</p>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+        </div>
+
+        <!-- Important Instructions -->
+        <div class="card shadow-lg mb-3">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> Important Instructions
+                </h4>
+            </div>
+                         <div class="card-body py-2">
+                 <div class="alert alert-danger mb-0">
+                     <h6 class="mb-1"><i class="fas fa-exclamation-triangle"></i> Important Rules:</h6>
+                     <ul class="mb-0 small">
+                         <li><strong>Do not refresh or leave this page</strong> - Your quiz will end automatically</li>
+                         <li><strong>No going back</strong> - You cannot return to previous questions</li>
+                         <li><strong>Timer is continuous</strong> - Complete all questions before time runs out</li>
+                         <li><strong>Answer all questions</strong> - You must select an answer to proceed</li>
+                     </ul>
+                 </div>
+             </div>
+        </div>
+
+        <!-- Start Quiz Button -->
+        <div class="text-center">
+            <form method="POST" action="{{ url_for('begin_quiz') }}">
+                <button type="submit" class="btn btn-custom btn-lg">
+                    <i class="fas fa-play"></i> Start Quiz Now
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    border-radius: 15px;
+    border: none;
+    margin-bottom: 20px;
+}
+
+.card-header {
+    border-radius: 15px 15px 0 0 !important;
+    border: none;
+}
+
+.alert {
+    border-radius: 10px;
+    border: none;
+}
+
+.btn-custom {
+    background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+    border: none;
+    border-radius: 25px;
+    padding: 15px 40px;
+    font-weight: 600;
+    font-size: 1.2rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.btn-custom:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+</style>
+{% endblock %}
